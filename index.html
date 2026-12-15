@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas · An interactive Christmas story</title>
+<meta name="description" content="Tap through the story of Christmas, with the carol O Come, All Ye Faithful. 圣诞快乐 · 互动圣诞故事">
+<meta name="theme-color" content="#0E2A24">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Merry Christmas · 圣诞快乐">
+<meta property="og:description" content="Wishing you the joy and peace of Christ this Christmas. 愿基督的喜乐与平安与你同在。">
+<meta property="og:image" content="https://jami16.github.io/christmas/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://jami16.github.io/christmas/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E2A24'/%3E%3Cpath d='M32 6l4 22 22 4-22 4-4 22-4-22-22-4 22-4z' fill='%23F6D78A'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#071814;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,system-ui,sans-serif}
+#app{position:absolute;left:0;top:0;width:390px;transform-origin:0 0;overflow:hidden;background:#0E2A24;color:#F4EBDD}
+#stage{position:absolute;top:46px;width:1080px;height:880px;transform-origin:0 0;perspective:1800px;perspective-origin:540px 607px;pointer-events:auto}
+#scene{position:absolute;inset:0;transform-style:preserve-3d}
+@keyframes twinkle{0%,100%{opacity:.85}50%{opacity:.2}}
+@keyframes glow{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.85}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes flick{from{transform:scaleY(1)}to{transform:scaleY(1.15) scaleX(.94)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,184,97,.7)}70%{box-shadow:0 0 0 10px rgba(226,184,97,0)}100%{box-shadow:0 0 0 0 rgba(226,184,97,0)}}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.ly{transition:opacity .8s ease,filter .7s ease}
+.ly[data-on="0"]{opacity:0!important;pointer-events:none!important}
+.fig{background:none;border:0;padding:0;cursor:pointer;display:block}
+[data-lang="en"] .zh-only,[data-lang="zh"] .en-only{display:none}
+#top{position:absolute;left:12px;right:12px;top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:3}
+#mus{min-height:40px;padding:0 14px 0 4px;display:flex;align-items:center;gap:8px;border-radius:999px;border:1.5px solid rgba(226,184,97,.8);background:rgba(14,42,36,.75);color:#F4EBDD;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+#musDot{width:32px;height:32px;border-radius:50%;background:#E2B861;color:#1A1208;display:flex;align-items:center;justify-content:center;animation:pulse 1.8s ease-out infinite}
+#musDot svg{display:block}.i-play{margin-left:2px}
+#mus.playing #musDot,#mus.heard #musDot{animation:none}
+#mus .i-pause,#mus.playing .i-play{display:none}#mus.playing .i-pause{display:block}
+#eq{display:none;align-items:flex-end;gap:2px;height:14px}#mus.playing #eq{display:flex}
+.eq{display:block;width:3px;height:14px;border-radius:2px;background:#E2B861;transform-origin:bottom;animation:eq .9s ease-in-out infinite}
+#langs{display:flex;border:1.5px solid rgba(226,184,97,.7);border-radius:999px;padding:2px;background:rgba(14,42,36,.75)}
+.seg{min-width:42px;min-height:34px;border:0;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;background:transparent;color:#F4EBDD;transition:background .2s}
+.seg[aria-pressed="true"]{background:#E2B861;color:#1A1208}
+#panel{position:absolute;left:0;right:0;bottom:80px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 24px 20px;z-index:2}
+.c{display:flex;flex-direction:column;align-items:center;text-align:center}
+#introTitle{margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:48px;line-height:1.1}
+[data-lang="zh"] #introTitle{font-family:'Noto Serif SC',serif;font-weight:700;font-size:44px;letter-spacing:.3em;padding-left:.3em}
+.rule{display:block;width:34px;height:1.5px;background:#E2B861;opacity:.8}
+.verse{font-family:'DM Serif Display',serif;font-style:italic;color:#F6E7C3;text-wrap:balance;margin:0}
+[data-lang="zh"] .verse{font-family:'Noto Serif SC',serif;font-style:normal}
+.ref,.kick{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#E2B861}
+.kick{font-weight:600}
+#title{margin:6px 0 0;font-family:'DM Serif Display',serif;font-weight:400;font-size:27px;line-height:1.2;text-wrap:balance}
+[data-lang="zh"] #title{font-family:'Noto Serif SC',serif;font-weight:700}
+#body{margin:10px 0 0;font-size:15.5px;line-height:1.55;opacity:.92;text-wrap:pretty}
+[data-lang="zh"] #body{font-family:'Noto Serif SC',serif;font-size:16px;line-height:1.75}
+#introBar{position:absolute;left:22px;right:22px;bottom:22px;z-index:3}
+#begin{width:100%;min-height:52px;background:#E2B861;color:#1A1208;border:0;border-radius:999px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+#navBar{position:absolute;left:16px;right:16px;bottom:18px;display:none;align-items:center;justify-content:space-between;gap:8px;z-index:3}
+.nav{min-width:92px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(226,184,97,.6);background:rgba(14,42,36,.6);color:#F4EBDD;font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+#dots{display:flex;gap:6px;align-items:center}
+#dots span{display:block;width:7px;height:7px;border-radius:4px;background:rgba(244,235,221,.35);transition:width .3s}
+#dots span.on{width:20px;background:#E2B861}
+.story #introBar,.story #intro{display:none}.story #navBar{display:flex}
+#story{display:none}.story #story{display:flex}
+#frame{position:absolute;inset:6px;border:1px solid #E2B861;border-radius:22px;opacity:.45;pointer-events:none;z-index:4}
+button:focus-visible{outline:2px solid #F6D78A;outline-offset:3px}
+#begin:hover,.nav:hover,#mus:hover{filter:brightness(1.12)}
+noscript p{color:#F4EBDD;font:16px Inter,system-ui,sans-serif;text-align:center;padding:40px 24px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" data-lang="en" class="">
+<div id="stage"><div id="scene">
+<div style="position: absolute; left: -320px; top: -250px; transform: translateZ(-420px)"><svg viewBox="0 0 1400 1600" width="1720" height="1968" preserveAspectRatio="none" aria-hidden="true" style="display: block">
+<circle cx="497" cy="616" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="1246" cy="495" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="970" cy="275" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="973" cy="563" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="1318" cy="164" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="1081" cy="409" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="336" cy="615" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="73" cy="285" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="884" cy="414" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="758" cy="109" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="1023" cy="232" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="1293" cy="318" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="1185" cy="369" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="699" cy="39" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="678" cy="564" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="1306" cy="597" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="264" cy="74" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="191" cy="362" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="318" cy="30" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="860" cy="131" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="783" cy="610" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="1045" cy="251" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="24" cy="88" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="414" cy="427" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="329" cy="53" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="747" cy="151" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="952" cy="542" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="1280" cy="529" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="1309" cy="253" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="538" cy="543" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="33" cy="435" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="781" cy="640" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="1307" cy="652" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="732" cy="371" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="55" cy="613" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="766" cy="267" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="1223" cy="625" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="755" cy="199" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="1229" cy="280" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="224" cy="37" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="1034" cy="237" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 1.2s infinite"/><circle cx="681" cy="201" r="2.4" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="218" cy="625" r="2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 2.4s infinite"/><circle cx="469" cy="458" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/><circle cx="699" cy="675" r="1.6" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 3.6s infinite"/><circle cx="564" cy="240" r="1.2" fill="#F4EBDD" style="animation: twinkle 4.8s ease-in-out 0s infinite"/>
+<path d="M0 760 C180 700 320 720 470 690 C620 660 760 700 900 680 C1060 655 1220 700 1400 670 L1400 1600 L0 1600 Z" fill="#0A1F1B"/>
+<g fill="#0D2722">
+<rect x="160" y="640" width="70" height="80"/><rect x="240" y="610" width="50" height="110"/><path d="M265 585 l14 25 h-28 z"/>
+<rect x="300" y="650" width="90" height="70"/><rect x="1020" y="630" width="80" height="90"/><rect x="1110" y="600" width="46" height="120"/><circle cx="1133" cy="600" r="23"/><rect x="1166" y="650" width="90" height="70"/>
+</g>
+<g fill="#F2C66D" opacity="0.7"><rect x="180" y="660" width="10" height="14"/><rect x="258" y="640" width="10" height="16"/><rect x="330" y="670" width="10" height="14"/><rect x="1045" y="655" width="10" height="14"/><rect x="1190" y="672" width="10" height="14"/></g>
+</svg></div>
+<div class="scn" data-scene="pro" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(-260px)">
+<div class="ly" data-id="pStar" data-on="0" style="position: absolute; left: 400px; top: 60px; transform: translateZ(-220px)"><div style="animation: glow 5s ease-in-out infinite; opacity: 0.7"><svg viewBox="0 0 300 300" width="140" height="140" aria-hidden="true" style="display: block">
+<circle cx="150" cy="150" r="120" fill="url(#sg2)"/>
+<defs><radialGradient id="sg2"><stop offset="0%" stop-color="#F6D78A" stop-opacity="0.55"/><stop offset="100%" stop-color="#F6D78A" stop-opacity="0"/></radialGradient></defs>
+<path d="M150 20 L162 132 L280 150 L162 168 L150 290 L138 168 L20 150 L138 132 Z" fill="#F6D78A"/>
+<path d="M150 80 L158 142 L220 150 L158 158 L150 220 L142 158 L80 150 L142 142 Z" fill="#FFF3D1" transform="rotate(45 150 150)"/>
+<circle cx="150" cy="150" r="12" fill="#FFF8E6"/>
+</svg></div></div>
+<div class="ly" data-id="pHill" data-on="0" style="position: absolute; left: -260px; top: 520px; transform: translateZ(-40px)"><svg viewBox="-300 0 1600 1000" width="1600" height="1000" aria-hidden="true" style="display: block; overflow: visible"><path d="M-300 1000 L-300 232 C-160 214 -70 196 0 180 C160 120 320 90 480 100 C640 110 800 160 1000 200 C1100 216 1200 226 1300 232 L1300 1000 Z" fill="#163A33"/></svg></div>
+<div class="ly" data-id="pIsaiah" data-on="0" style="position: absolute; left: 250px; top: 290px; transform: translateZ(40px)"><button type="button" class="fig" aria-label="The prophet Isaiah" data-jump="0"><svg viewBox="0 0 240 400" width="220" height="380" aria-hidden="true" style="display: block; overflow: visible"><path d="M120 100 C88 100 76 132 74 172 L60 380 L182 380 L166 172 C164 132 152 100 120 100 Z" fill="#3F5277"/><path d="M78 132 C70 210 64 310 60 380 L96 380 C94 300 100 196 116 122 Z" fill="#5C3A57"/><path d="M164 132 C172 210 178 310 182 380 L150 380 C150 300 146 200 132 124 Z" fill="#5C3A57"/><ellipse cx="120" cy="226" rx="80" ry="44" fill="#FFE7A8" opacity="0.35"/><rect x="72" y="200" width="96" height="54" fill="#F2E3BF"/><rect x="64" y="194" width="12" height="66" rx="5" fill="#C9A46A"/><rect x="164" y="194" width="12" height="66" rx="5" fill="#C9A46A"/><g stroke="#B58E55" stroke-width="2.5"><line x1="84" y1="212" x2="156" y2="212"/><line x1="84" y1="222" x2="142" y2="222"/><line x1="84" y1="232" x2="156" y2="232"/><line x1="84" y1="242" x2="142" y2="242"/></g><circle cx="66" cy="230" r="10" fill="#D6A87C"/><circle cx="174" cy="230" r="10" fill="#D6A87C"/><path d="M120 28 C88 28 78 58 80 96 L88 126 L152 126 L160 96 C162 58 152 28 120 28 Z" fill="#EDE6D6"/><ellipse cx="120" cy="80" rx="23" ry="28" fill="#D6A87C"/><path d="M96 84 C92 150 116 172 120 176 C124 172 148 150 144 84 C134 104 106 104 96 84 Z" fill="#EDEAE3"/><path d="M106 78 q5 4 10 0 M124 78 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="88" y="44" width="64" height="8" fill="#B7A07E"/></svg></button></div>
+<div class="ly" data-id="pW0" data-on="0" style="position: absolute; left: 580px; top: 130px; transform: translateZ(30px); pointer-events: none"><div style="animation: bob 5s ease-in-out 0.0s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">Wonderful</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 46px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">奇妙</p></div></div></div>
+<div class="ly" data-id="pW1" data-on="0" style="position: absolute; left: 650px; top: 240px; transform: translateZ(90px); pointer-events: none"><div style="animation: bob 6s ease-in-out 0.7s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">Counsellor</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 46px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">策士</p></div></div></div>
+<div class="ly" data-id="pW2" data-on="0" style="position: absolute; left: 520px; top: 345px; transform: translateZ(150px); pointer-events: none"><div style="animation: bob 7s ease-in-out 1.4s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The mighty God</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 46px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">全能的神</p></div></div></div>
+<div class="ly" data-id="pW3" data-on="0" style="position: absolute; left: 580px; top: 450px; transform: translateZ(70px); pointer-events: none"><div style="animation: bob 5s ease-in-out 2.0999999999999996s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The everlasting Father</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 46px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">永在的父</p></div></div></div>
+<div class="ly" data-id="pW4" data-on="0" style="position: absolute; left: 520px; top: 615px; transform: translateZ(130px); pointer-events: none"><div style="animation: bob 6s ease-in-out 2.8s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The Prince of Peace</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 46px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">和平的君</p></div></div></div>
+</div>
+<div class="scn" data-scene="ann" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(-260px)">
+<div class="ly" data-id="aWall" data-on="0" style="position: absolute; left: 130px; top: 230px; transform: translateZ(-120px)"><svg viewBox="0 0 820 520" width="820" height="520" aria-hidden="true" style="display: block; overflow: visible">
+<rect x="0" y="0" width="820" height="520" fill="#3E3128"/>
+<g fill="#463830"><rect x="40" y="40" width="70" height="30" rx="4"/><rect x="160" y="90" width="70" height="30" rx="4"/><rect x="520" y="60" width="70" height="30" rx="4"/><rect x="700" y="120" width="70" height="30" rx="4"/><rect x="80" y="300" width="70" height="30" rx="4"/><rect x="470" y="330" width="70" height="30" rx="4"/><rect x="720" y="380" width="70" height="30" rx="4"/><rect x="260" y="420" width="70" height="30" rx="4"/></g>
+<path d="M270 300 L270 150 C270 96 410 96 410 150 L410 300 Z" fill="#163847"/>
+<circle cx="310" cy="170" r="2" fill="#F4EBDD"/><circle cx="370" cy="150" r="1.6" fill="#F4EBDD"/><circle cx="350" cy="230" r="1.8" fill="#F4EBDD"/>
+<path d="M270 300 L270 150 C270 96 410 96 410 150 L410 300 Z" fill="none" stroke="#6B5545" stroke-width="10"/>
+<rect x="260" y="296" width="160" height="14" fill="#6B5545"/>
+<path d="M590 520 L590 300 C590 250 720 250 720 300 L720 520 Z" fill="#1E1611"/>
+<rect x="0" y="500" width="820" height="20" fill="#2E241D"/>
+</svg></div>
+<div class="ly" data-id="aFloor" data-on="0" style="position: absolute; left: 90px; top: 720px; transform: translateZ(10px)"><svg viewBox="0 0 900 120" width="900" height="120" aria-hidden="true" style="display: block; overflow: visible"><ellipse cx="450" cy="60" rx="440" ry="54" fill="#5A4636" opacity="0.6"/></svg></div>
+<div class="ly" data-id="aBeam" data-on="0" style="position: absolute; left: 0px; top: 0px; transform: translateZ(70px); pointer-events: none"><svg viewBox="0 0 1080 900" width="1080" height="900" aria-hidden="true" style="display: block; overflow: visible"><polygon points="300,330 380,300 820,560 760,780" fill="#FFE7A8" opacity="0.13"/></svg></div>
+<div class="ly" data-id="aLilies" data-on="0" style="position: absolute; left: 880px; top: 590px; transform: translateZ(100px)"><svg viewBox="0 0 90 170" width="90" height="170" aria-hidden="true" style="display: block; overflow: visible">
+<path d="M45 160 C24 160 20 140 26 118 L64 118 C70 140 66 160 45 160 Z" fill="#B0703A"/><rect x="24" y="112" width="42" height="8" rx="3" fill="#8B5A2B"/>
+<path d="M45 114 C44 80 40 50 30 24 M45 114 C48 80 54 56 66 34 M45 114 C46 90 46 70 48 44" stroke="#5E8A4A" stroke-width="3" fill="none"/>
+<g fill="#F7F0E4"><path d="M30 24 l-14 -10 l10 -2 l4 -10 l6 10 l10 0 z"/><path d="M66 34 l-4 -16 l8 4 l8 -6 l0 12 l8 6 z"/><path d="M48 44 l-10 -14 l9 0 l3 -10 l5 10 l9 2 z"/></g>
+</svg></div>
+<div class="ly" data-id="aAngel" data-on="0" style="position: absolute; left: 150px; top: 240px; transform: translateZ(80px)"><button type="button" class="fig" aria-label="The angel Gabriel" data-jump="1"><div style="animation: bob 6s ease-in-out 0s infinite"><svg viewBox="0 0 260 340" width="260" height="340" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></button></div>
+<div class="ly" data-id="aMary" data-on="0" style="position: absolute; left: 640px; top: 420px; transform: translateZ(60px)"><button type="button" class="fig" aria-label="Mary" data-jump="2"><svg viewBox="0 0 220 320" width="220" height="320" aria-hidden="true" style="display: block">
+<circle cx="110" cy="72" r="58" fill="none" stroke="#E2B861" stroke-width="4" opacity="0.85"/>
+<path d="M110 18 C66 18 50 58 50 96 C50 150 34 214 22 316 L198 316 C186 214 170 150 170 96 C170 58 154 18 110 18 Z" fill="#2F5DA8"/>
+<path d="M74 160 C88 146 132 146 146 160 L156 316 L64 316 Z" fill="#B33A3A"/>
+<path d="M50 120 C44 170 46 250 40 316 L84 316 C80 250 86 186 96 150 Z" fill="#26508F"/>
+<path d="M170 120 C176 170 174 250 180 316 L136 316 C140 250 134 186 124 150 Z" fill="#26508F"/>
+<ellipse cx="110" cy="84" rx="36" ry="44" fill="#F4EBDD"/>
+<ellipse cx="110" cy="90" rx="25" ry="31" fill="#E3B98F"/>
+<path d="M96 90 q5 4 10 0 M114 90 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M103 106 q7 4 14 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M96 200 L110 168 L124 200 Z" fill="#E3B98F"/>
+<path d="M86 210 C92 190 104 184 110 186 C116 184 128 190 134 210 Z" fill="#2F5DA8"/>
+</svg></button></div>
+<div class="ly" data-id="aBubA" data-on="0" style="position: absolute; left: 120px; top: 140px; transform: translateZ(120px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 30px; padding: 18px 28px; max-width: 390px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -12px; left: 40px; width: 28px; height: 28px; background: #F7F0E4; transform: rotate(45deg)"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">Fear not, Mary</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">马利亚，不要怕！</p></div></div>
+<div class="ly" data-id="aBubM" data-on="0" style="position: absolute; left: 520px; top: 270px; transform: translateZ(100px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 30px; padding: 18px 28px; max-width: 390px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -12px; right: 40px; width: 28px; height: 28px; background: #F7F0E4; transform: rotate(45deg)"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">Behold the handmaid of the Lord</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">我是主的使女</p></div></div>
+</div>
+<div class="scn" data-scene="jos" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(-260px)">
+<div class="ly" data-id="jWall" data-on="0" style="position: absolute; left: 130px; top: 230px; transform: translateZ(-120px)"><svg viewBox="0 0 820 520" width="820" height="520" aria-hidden="true" style="display: block; overflow: visible">
+<rect x="0" y="0" width="820" height="520" fill="#2E1E14"/>
+<g stroke="#3A2618" stroke-width="3"><line x1="40" y1="0" x2="40" y2="520"/><line x1="86" y1="0" x2="86" y2="520"/><line x1="132" y1="0" x2="132" y2="520"/><line x1="178" y1="0" x2="178" y2="520"/><line x1="224" y1="0" x2="224" y2="520"/><line x1="270" y1="0" x2="270" y2="520"/><line x1="316" y1="0" x2="316" y2="520"/><line x1="362" y1="0" x2="362" y2="520"/><line x1="408" y1="0" x2="408" y2="520"/><line x1="454" y1="0" x2="454" y2="520"/><line x1="500" y1="0" x2="500" y2="520"/><line x1="546" y1="0" x2="546" y2="520"/><line x1="592" y1="0" x2="592" y2="520"/><line x1="638" y1="0" x2="638" y2="520"/><line x1="684" y1="0" x2="684" y2="520"/><line x1="730" y1="0" x2="730" y2="520"/><line x1="776" y1="0" x2="776" y2="520"/></g>
+<rect x="110" y="90" width="150" height="130" fill="#12303A"/><circle cx="200" cy="140" r="26" fill="#F4EBDD"/><circle cx="212" cy="132" r="24" fill="#12303A"/>
+<rect x="110" y="90" width="150" height="130" fill="none" stroke="#5A3A22" stroke-width="10"/><line x1="185" y1="90" x2="185" y2="220" stroke="#5A3A22" stroke-width="6"/>
+<rect x="470" y="150" width="260" height="12" fill="#5A3A22"/>
+<path d="M500 150 l0 -40 l14 0 l0 40 z M560 110 l40 0 l0 12 l-14 0 l0 28 l-12 0 l0 -28 l-14 0 z" fill="#8B6A3E"/>
+<path d="M640 150 l50 -34 l8 10 l-50 34 z" fill="#9A8F84"/>
+<rect x="0" y="500" width="820" height="20" fill="#24170F"/>
+</svg></div>
+<div class="ly" data-id="jFloor" data-on="0" style="position: absolute; left: 90px; top: 720px; transform: translateZ(10px)"><svg viewBox="0 0 900 120" width="900" height="120" aria-hidden="true" style="display: block; overflow: visible"><ellipse cx="450" cy="60" rx="440" ry="54" fill="#5A4636" opacity="0.6"/></svg></div>
+<div class="ly" data-id="jBench" data-on="0" style="position: absolute; left: 620px; top: 560px; transform: translateZ(30px)"><svg viewBox="0 0 360 170" width="360" height="170" aria-hidden="true" style="display: block; overflow: visible">
+<defs><radialGradient id="lampg"><stop offset="0%" stop-color="#FFD98A" stop-opacity="0.6"/><stop offset="100%" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>
+<circle cx="290" cy="40" r="80" fill="url(#lampg)"/>
+<rect x="10" y="70" width="340" height="18" rx="4" fill="#8B5A2B"/>
+<path d="M30 88 L24 168 M330 88 L336 168 M80 88 L76 168 M280 88 L284 168" stroke="#6B4423" stroke-width="12" stroke-linecap="round"/>
+<path d="M60 70 l70 -16 l4 12 l-70 16 z" fill="#B8AEA2"/><rect x="150" y="56" width="40" height="10" rx="3" fill="#6B4423"/><rect x="186" y="50" width="14" height="22" rx="3" fill="#8B8580"/>
+<path d="M276 70 C276 52 304 52 304 70 Z" fill="#C99A45"/><path d="M290 54 C296 44 292 36 290 30 C286 38 284 46 290 54 Z" fill="#FFD98A"/>
+</svg></div>
+<div class="ly" data-id="jTroubled" data-on="0" style="position: absolute; left: 360px; top: 430px; transform: translateZ(60px)"><button type="button" class="fig" aria-label="Joseph, troubled" data-jump="3"><svg viewBox="0 0 240 300" width="240" height="300" aria-hidden="true" style="display: block; overflow: visible">
+<rect x="56" y="222" width="118" height="14" rx="4" fill="#6B4423"/><path d="M66 236 L58 298 M164 236 L172 298" stroke="#5A3A22" stroke-width="9" stroke-linecap="round"/>
+<path d="M150 224 L176 296 L206 296 L184 222 Z" fill="#6A4326"/>
+<path d="M96 104 C78 120 72 160 76 200 L68 232 L192 232 C188 204 172 180 154 172 C152 140 142 112 122 100 Z" fill="#7A4E2D"/>
+<path d="M78 224 L66 296 L118 296 L130 228 Z" fill="#6A4326"/>
+<g transform="rotate(22 112 84)">
+<circle cx="112" cy="74" r="44" fill="none" stroke="#E2B861" stroke-width="3.5" opacity="0.7"/>
+<path d="M112 34 C86 34 80 58 82 86 L90 108 L134 108 L142 86 C144 58 138 34 112 34 Z" fill="#D9C3A5"/>
+<ellipse cx="112" cy="78" rx="19" ry="23" fill="#D6A87C"/>
+<path d="M93 82 C94 112 130 112 131 82 C124 96 100 96 93 82 Z" fill="#5B3A24"/>
+<path d="M100 78 q5 3 10 0 M114 78 q5 3 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M128 118 C152 140 160 170 152 198 L138 198 C140 174 132 150 116 132 Z" fill="#6F4628"/>
+<path d="M140 198 C132 164 120 128 100 100 L112 92 C130 120 144 158 154 196 Z" fill="#7A4E2D"/>
+<ellipse cx="100" cy="94" rx="11" ry="10" fill="#D6A87C"/>
+</svg></button></div>
+<div class="ly" data-id="jBubT" data-on="0" style="position: absolute; left: 240px; top: 280px; transform: translateZ(110px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 48px; padding: 18px 28px; max-width: 390px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -26px; right: 40px; width: 24px; height: 24px; border-radius: 50%; background: #F7F0E4"></span><span style="position: absolute; bottom: -50px; right: 30px; width: 15px; height: 15px; border-radius: 50%; background: #F7F0E4"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">What should I do?</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">我该怎么办？</p></div></div>
+<div class="ly" data-id="jDream" data-on="0" style="position: absolute; left: 520px; top: 160px; transform: translateZ(0px); pointer-events: none"><svg viewBox="0 0 360 360" width="360" height="360" aria-hidden="true" style="display: block; overflow: visible"><circle cx="180" cy="180" r="170" fill="#9FC3E8" opacity="0.10"/><circle cx="180" cy="180" r="170" fill="none" stroke="#CFE2F5" stroke-width="2" stroke-dasharray="4 10" opacity="0.6"/></svg></div>
+<div class="ly" data-id="jAngel" data-on="0" style="position: absolute; left: 570px; top: 170px; transform: translateZ(20px)"><button type="button" class="fig" aria-label="The angel in Joseph’s dream" data-jump="4"><div style="animation: bob 6s ease-in-out 0s infinite"><svg viewBox="0 0 260 340" width="260" height="340" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></button></div>
+<div class="ly" data-id="jAsleep" data-on="0" style="position: absolute; left: 250px; top: 590px; transform: translateZ(60px)"><button type="button" class="fig" aria-label="Joseph asleep" data-jump="4"><svg viewBox="0 0 380 170" width="380" height="170" aria-hidden="true" style="display: block; overflow: visible">
+<rect x="10" y="132" width="360" height="22" rx="8" fill="#8B6A3E"/>
+<ellipse cx="62" cy="120" rx="42" ry="16" fill="#D9C3A5"/>
+<circle cx="74" cy="92" r="40" fill="none" stroke="#E2B861" stroke-width="3" opacity="0.6"/>
+<path d="M82 132 C92 94 162 84 240 90 C302 94 344 106 364 132 Z" fill="#7A4E2D"/>
+<path d="M150 96 C170 110 200 116 240 112 M250 96 C270 108 300 116 330 118" stroke="#5E3B21" stroke-width="2.5" fill="none"/>
+<path d="M48 96 C48 70 92 62 104 84 L102 104 L56 112 Z" fill="#D9C3A5"/>
+<circle cx="76" cy="98" r="20" fill="#D6A87C"/>
+<path d="M66 108 C70 126 96 124 98 106 C90 114 74 116 66 108 Z" fill="#5B3A24"/>
+<path d="M78 96 q5 3 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg></button></div>
+<div class="ly" data-id="jBubA" data-on="0" style="position: absolute; left: 250px; top: 200px; transform: translateZ(100px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 30px; padding: 18px 28px; max-width: 390px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -12px; right: 40px; width: 28px; height: 28px; background: #F7F0E4; transform: rotate(45deg)"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">Joseph, fear not</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">约瑟，不要怕！</p></div></div>
+<div class="ly" data-id="jStand" data-on="0" style="position: absolute; left: 330px; top: 350px; transform: translateZ(60px)"><button type="button" class="fig" aria-label="Joseph" data-jump="5"><svg viewBox="0 0 220 400" width="220" height="400" aria-hidden="true" style="display: block">
+<circle cx="120" cy="70" r="52" fill="none" stroke="#E2B861" stroke-width="4" opacity="0.85"/>
+<rect x="34" y="62" width="9" height="338" fill="#8B6A3E" rx="3"/>
+<path d="M38 66 C38 30 74 30 74 56 C74 70 62 72 60 62" stroke="#8B6A3E" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M120 100 C88 100 76 132 74 172 L60 400 L182 400 L166 172 C164 132 152 100 120 100 Z" fill="#7A4E2D"/>
+<path d="M78 132 C70 210 64 310 60 400 L96 400 C94 300 100 196 116 122 Z" fill="#4E321D"/>
+<path d="M164 132 C172 210 178 310 182 400 L150 400 C150 300 146 200 132 124 Z" fill="#4E321D"/>
+<rect x="74" y="226" width="96" height="10" fill="#C99A45"/>
+<path d="M86 150 C70 170 56 186 48 196 L58 206 C70 194 84 180 98 166 Z" fill="#7A4E2D"/>
+<ellipse cx="50" cy="198" rx="11" ry="10" fill="#D6A87C"/>
+<path d="M120 28 C88 28 78 58 80 96 L88 126 L152 126 L160 96 C162 58 152 28 120 28 Z" fill="#D9C3A5"/>
+<ellipse cx="120" cy="80" rx="23" ry="28" fill="#D6A87C"/>
+<path d="M97 84 C98 122 142 122 143 84 C134 102 106 102 97 84 Z" fill="#5B3A24"/>
+<path d="M106 78 q5 4 10 0 M124 78 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<rect x="88" y="44" width="64" height="8" fill="#B7A07E"/>
+</svg></button></div>
+<div class="ly" data-id="jMary" data-on="0" style="position: absolute; left: 560px; top: 430px; transform: translateZ(50px)"><svg viewBox="0 0 220 320" width="220" height="320" aria-hidden="true" style="display: block">
+<circle cx="110" cy="72" r="58" fill="none" stroke="#E2B861" stroke-width="4" opacity="0.85"/>
+<path d="M110 18 C66 18 50 58 50 96 C50 150 34 214 22 316 L198 316 C186 214 170 150 170 96 C170 58 154 18 110 18 Z" fill="#2F5DA8"/>
+<path d="M74 160 C88 146 132 146 146 160 L156 316 L64 316 Z" fill="#B33A3A"/>
+<path d="M50 120 C44 170 46 250 40 316 L84 316 C80 250 86 186 96 150 Z" fill="#26508F"/>
+<path d="M170 120 C176 170 174 250 180 316 L136 316 C140 250 134 186 124 150 Z" fill="#26508F"/>
+<ellipse cx="110" cy="84" rx="36" ry="44" fill="#F4EBDD"/>
+<ellipse cx="110" cy="90" rx="25" ry="31" fill="#E3B98F"/>
+<path d="M96 90 q5 4 10 0 M114 90 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M103 106 q7 4 14 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M96 200 L110 168 L124 200 Z" fill="#E3B98F"/>
+<path d="M86 210 C92 190 104 184 110 186 C116 184 128 190 134 210 Z" fill="#2F5DA8"/>
+</svg></div>
+</div>
+<div class="scn" data-scene="shp" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(-260px)">
+<div class="ly" data-id="hHills" data-on="0" style="position: absolute; left: -10px; top: 560px; transform: translateZ(-40px)"><svg viewBox="0 0 1100 1000" width="1100" height="1000" aria-hidden="true" style="display: block; overflow: visible"><path d="M0 1000 L0 120 C180 60 360 70 520 110 C700 150 880 90 1100 70 L1100 1000 Z" fill="#12332C"/><path d="M0 1000 L0 200 C220 150 420 170 600 190 C800 210 960 170 1100 160 L1100 1000 Z" fill="#173D35"/></svg></div>
+<div class="ly" data-id="hHost0" data-on="0" style="position: absolute; left: 100px; top: 110px; transform: translateZ(-220px); pointer-events: none"><div style="animation: bob 4s ease-in-out 0.0s infinite"><svg viewBox="0 0 260 340" width="120" height="157" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></div>
+<div class="ly" data-id="hHost1" data-on="0" style="position: absolute; left: 220px; top: 20px; transform: translateZ(-160px); pointer-events: none"><div style="animation: bob 5s ease-in-out 0.5s infinite"><svg viewBox="0 0 260 340" width="120" height="157" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></div>
+<div class="ly" data-id="hHost2" data-on="0" style="position: absolute; left: 70px; top: 330px; transform: translateZ(-240px); pointer-events: none"><div style="animation: bob 6s ease-in-out 1.0s infinite"><svg viewBox="0 0 260 340" width="120" height="157" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></div>
+<div class="ly" data-id="hHost3" data-on="0" style="position: absolute; left: 190px; top: 250px; transform: translateZ(-120px); pointer-events: none"><div style="animation: bob 4s ease-in-out 1.5s infinite"><svg viewBox="0 0 260 340" width="120" height="157" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></div>
+<div class="ly" data-id="hAngel" data-on="0" style="position: absolute; left: 300px; top: 90px; transform: translateZ(-40px)"><button type="button" class="fig" aria-label="The angel of the Lord" data-jump="7"><div style="animation: bob 6s ease-in-out 0s infinite"><svg viewBox="0 0 260 340" width="260" height="340" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="ag"><stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF3D1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="130" cy="170" r="150" fill="url(#ag)"/>
+<path d="M118 124 C70 58 14 70 6 140 C26 134 46 142 58 158 C30 166 18 190 22 222 C46 204 74 196 96 196 C78 214 72 236 78 260 C98 236 112 214 120 196 Z" fill="#F4EBDD"/>
+<path d="M60 112 C50 128 46 140 46 150 M34 168 C40 178 50 184 62 186 M80 206 C82 220 86 232 92 240" stroke="#D9C9A8" stroke-width="2" fill="none"/>
+<path d="M142 122 C178 66 236 64 254 116 C230 116 210 130 198 148 C218 150 232 164 236 186 C214 176 190 172 168 176 Z" fill="#EDE2CC"/>
+<circle cx="130" cy="80" r="40" fill="none" stroke="#E2B861" stroke-width="4"/>
+<path d="M130 108 C104 108 96 140 94 180 L72 320 C110 336 160 336 196 320 L170 180 C166 140 156 108 130 108 Z" fill="#FAF6EE"/>
+<path d="M112 150 L104 312 M146 150 L160 312" stroke="#E6DCC8" stroke-width="2"/>
+<rect x="104" y="168" width="54" height="7" rx="3" fill="#E2B861"/>
+<path d="M150 146 C176 146 200 136 222 122 L230 134 C206 152 182 166 156 170 Z" fill="#FAF6EE"/>
+<circle cx="230" cy="127" r="9" fill="#EBC29C"/>
+<circle cx="130" cy="84" r="25" fill="#EBC29C"/>
+<path d="M104 84 C102 54 158 54 156 84 C152 66 108 66 104 84 Z" fill="#C99A45"/>
+<path d="M104 84 C100 96 102 104 106 108 M156 84 C160 96 158 104 154 108" stroke="#C99A45" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M116 86 q5 4 10 0 M134 86 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M124 100 q6 4 12 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="134" cy="324" rx="80" ry="14" fill="#FFF3D1" opacity="0.35"/></svg></div></button></div>
+<div class="ly" data-id="hShep1" data-on="0" style="position: absolute; left: 200px; top: 370px; transform: translateZ(50px)"><button type="button" class="fig" aria-label="A shepherd" data-jump="7"><svg viewBox="0 0 240 400" width="220" height="380" aria-hidden="true" style="display: block; overflow: visible"><rect x="34" y="62" width="9" height="318" fill="#8B6A3E" rx="3"/><path d="M38 66 C38 30 74 30 74 56 C74 70 62 72 60 62" stroke="#8B6A3E" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M120 100 C88 100 76 132 74 172 L60 380 L182 380 L166 172 C164 132 152 100 120 100 Z" fill="#8A7350"/><path d="M78 132 C70 210 64 310 60 380 L96 380 C94 300 100 196 116 122 Z" fill="#5E4B2E"/><path d="M164 132 C172 210 178 310 182 380 L150 380 C150 300 146 200 132 124 Z" fill="#5E4B2E"/><rect x="74" y="226" width="96" height="10" fill="#E2B861" opacity="0.8"/><path d="M86 150 C70 170 56 186 48 196 L58 206 C70 194 84 180 98 166 Z" fill="#8A7350"/><ellipse cx="50" cy="198" rx="11" ry="10" fill="#D6A87C"/><path d="M120 28 C88 28 78 58 80 96 L88 126 L152 126 L160 96 C162 58 152 28 120 28 Z" fill="#C8B48A"/><path d="M86 60 L154 60" stroke="#9C3F2E" stroke-width="4" opacity="0.7"/><path d="M86 78 L154 78" stroke="#9C3F2E" stroke-width="4" opacity="0.7"/><path d="M86 96 L154 96" stroke="#9C3F2E" stroke-width="4" opacity="0.7"/><ellipse cx="120" cy="80" rx="23" ry="28" fill="#D6A87C"/><path d="M97 84 C98 122 142 122 143 84 C134 102 106 102 97 84 Z" fill="#3B2A1C"/><path d="M106 78 q5 4 10 0 M124 78 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="88" y="44" width="64" height="8" fill="#9C3F2E"/></svg></button></div>
+<div class="ly" data-id="hShep2" data-on="0" style="position: absolute; left: 720px; top: 390px; transform: translateZ(40px)"><button type="button" class="fig" aria-label="A shepherd" data-jump="7"><svg viewBox="0 0 240 400" width="200" height="345" aria-hidden="true" style="display: block; overflow: visible"><rect x="34" y="62" width="9" height="318" fill="#8B6A3E" rx="3"/><path d="M38 66 C38 30 74 30 74 56 C74 70 62 72 60 62" stroke="#8B6A3E" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M120 100 C88 100 76 132 74 172 L60 380 L182 380 L166 172 C164 132 152 100 120 100 Z" fill="#6E5A3A"/><path d="M78 132 C70 210 64 310 60 380 L96 380 C94 300 100 196 116 122 Z" fill="#4C3C25"/><path d="M164 132 C172 210 178 310 182 380 L150 380 C150 300 146 200 132 124 Z" fill="#4C3C25"/><rect x="74" y="226" width="96" height="10" fill="#E2B861" opacity="0.8"/><path d="M86 150 C70 170 56 186 48 196 L58 206 C70 194 84 180 98 166 Z" fill="#6E5A3A"/><ellipse cx="50" cy="198" rx="11" ry="10" fill="#D6A87C"/><path d="M120 28 C88 28 78 58 80 96 L88 126 L152 126 L160 96 C162 58 152 28 120 28 Z" fill="#B9A27A"/><ellipse cx="120" cy="80" rx="23" ry="28" fill="#D6A87C"/><path d="M106 78 q5 4 10 0 M124 78 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="88" y="44" width="64" height="8" fill="#6B4423"/></svg></button></div>
+<div class="ly" data-id="hFire" data-on="0" style="position: absolute; left: 470px; top: 620px; transform: translateZ(70px)"><svg viewBox="0 0 140 140" width="140" height="140" aria-hidden="true" style="display: block; overflow: visible">
+<ellipse cx="70" cy="110" rx="70" ry="26" fill="#FFB547" opacity="0.25"/>
+<g style="transform-origin: 70px 118px; animation: flick 0.9s ease-in-out infinite alternate">
+<path d="M70 20 C92 52 106 74 96 100 C90 114 50 114 44 100 C34 74 52 58 70 20 Z" fill="#E8742C"/>
+<path d="M70 52 C84 72 90 86 84 102 C80 110 60 110 56 102 C50 86 58 74 70 52 Z" fill="#F6C25A"/>
+</g>
+<path d="M30 124 L112 104 M30 104 L112 124" stroke="#5A3A22" stroke-width="12" stroke-linecap="round"/>
+</svg></div>
+<div class="ly" data-id="hSheep1" data-on="0" style="position: absolute; left: 150px; top: 650px; transform: translateZ(140px)"><svg viewBox="0 0 180 130" width="180" height="130" aria-hidden="true" style="display: block"><g>
+<rect x="44" y="92" width="10" height="34" rx="4" fill="#2A211B"/><rect x="112" y="92" width="10" height="34" rx="4" fill="#2A211B"/>
+<g fill="#EFE6D6"><circle cx="60" cy="66" r="30"/><circle cx="92" cy="56" r="32"/><circle cx="122" cy="70" r="28"/><circle cx="84" cy="88" r="28"/><circle cx="114" cy="92" r="22"/></g>
+<ellipse cx="34" cy="62" rx="20" ry="24" fill="#2A211B"/><ellipse cx="22" cy="52" rx="10" ry="5" fill="#2A211B" transform="rotate(-25 22 52)"/>
+<circle cx="28" cy="60" r="2.6" fill="#F4EBDD"/>
+</g></svg></div>
+<div class="ly" data-id="hSheep2" data-on="0" style="position: absolute; left: 790px; top: 660px; transform: translateZ(120px)"><svg viewBox="0 0 180 130" width="180" height="130" aria-hidden="true" style="display: block"><g transform="scale(-1 1) translate(-180 0)">
+<rect x="44" y="92" width="10" height="34" rx="4" fill="#2A211B"/><rect x="112" y="92" width="10" height="34" rx="4" fill="#2A211B"/>
+<g fill="#EFE6D6"><circle cx="60" cy="66" r="30"/><circle cx="92" cy="56" r="32"/><circle cx="122" cy="70" r="28"/><circle cx="84" cy="88" r="28"/><circle cx="114" cy="92" r="22"/></g>
+<ellipse cx="34" cy="62" rx="20" ry="24" fill="#2A211B"/><ellipse cx="22" cy="52" rx="10" ry="5" fill="#2A211B" transform="rotate(-25 22 52)"/>
+<circle cx="28" cy="60" r="2.6" fill="#F4EBDD"/>
+</g></svg></div>
+<div class="ly" data-id="hSheep3" data-on="0" style="position: absolute; left: 600px; top: 700px; transform: translateZ(150px)"><svg viewBox="0 0 180 130" width="180" height="130" aria-hidden="true" style="display: block"><g>
+<rect x="44" y="92" width="10" height="34" rx="4" fill="#2A211B"/><rect x="112" y="92" width="10" height="34" rx="4" fill="#2A211B"/>
+<g fill="#EFE6D6"><circle cx="60" cy="66" r="30"/><circle cx="92" cy="56" r="32"/><circle cx="122" cy="70" r="28"/><circle cx="84" cy="88" r="28"/><circle cx="114" cy="92" r="22"/></g>
+<ellipse cx="34" cy="62" rx="20" ry="24" fill="#2A211B"/><ellipse cx="22" cy="52" rx="10" ry="5" fill="#2A211B" transform="rotate(-25 22 52)"/>
+<circle cx="28" cy="60" r="2.6" fill="#F4EBDD"/>
+</g></svg></div>
+<div class="ly" data-id="hBub7" data-on="0" style="position: absolute; left: 530px; top: 105px; transform: translateZ(20px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 30px; padding: 18px 28px; max-width: 330px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -12px; left: 40px; width: 28px; height: 28px; background: #F7F0E4; transform: rotate(45deg)"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">Unto you is born a Saviour</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">为你们生了救主</p></div></div>
+<div class="ly" data-id="hBub8" data-on="0" style="position: absolute; left: 530px; top: 105px; transform: translateZ(20px); pointer-events: none"><div style="position: relative; background: #F7F0E4; border-radius: 30px; padding: 18px 28px; max-width: 330px; width: max-content; box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center"><span style="position: absolute; bottom: -12px; left: 40px; width: 28px; height: 28px; background: #F7F0E4; transform: rotate(45deg)"></span><p class="en-only" style="margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 42px; line-height: 1.2; color: #22160E">Glory to God in the highest</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 40px; font-weight: 700; line-height: 1.3; color: #22160E">在至高之处荣耀归与神</p></div></div>
+</div>
+<div class="scn" data-scene="way" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(-260px)">
+<div class="ly" data-id="wSun" data-on="0" style="position: absolute; left: 400px; top: 100px; transform: translateZ(-300px); pointer-events: none"><svg viewBox="0 0 520 520" width="520" height="520" aria-hidden="true" style="display: block; overflow: visible"><defs><radialGradient id="sr"><stop offset="0%" stop-color="#FFE7A8" stop-opacity="0.75"/><stop offset="45%" stop-color="#F2C66D" stop-opacity="0.3"/><stop offset="100%" stop-color="#F2C66D" stop-opacity="0"/></radialGradient></defs><circle cx="260" cy="260" r="260" fill="url(#sr)"/></svg></div>
+<div class="ly" data-id="wHill" data-on="0" style="position: absolute; left: -260px; top: 340px; transform: translateZ(-60px)"><svg viewBox="-300 0 1600 1200" width="1600" height="1200" aria-hidden="true" style="display: block; overflow: visible"><path d="M-300 1200 L-300 340 C-180 330 -80 312 0 300 C200 260 380 180 560 120 C640 100 700 100 760 130 C860 180 940 260 1000 300 C1080 320 1200 336 1300 340 L1300 1200 Z" fill="#163A33"/><path d="M120 470 C240 420 220 360 340 320 C450 284 440 210 560 170 C600 156 620 130 620 116" stroke="#E2B861" stroke-width="7" stroke-dasharray="1 16" stroke-linecap="round" fill="none"/></svg></div>
+<div class="ly" data-id="wCross" data-on="0" style="position: absolute; left: 590px; top: 215px; transform: translateZ(-40px)"><button type="button" class="fig" aria-label="The cross" data-jump="9"><svg viewBox="0 0 140 240" width="140" height="240" aria-hidden="true" style="display: block; overflow: visible"><g stroke="#FFE7A8" stroke-width="2" opacity="0.5"><line x1="70" y1="70" x2="200" y2="70"/><line x1="70" y1="70" x2="190" y2="120"/><line x1="70" y1="70" x2="162" y2="162"/><line x1="70" y1="70" x2="120" y2="190"/><line x1="70" y1="70" x2="70" y2="200"/><line x1="70" y1="70" x2="20" y2="190"/><line x1="70" y1="70" x2="-22" y2="162"/><line x1="70" y1="70" x2="-50" y2="120"/><line x1="70" y1="70" x2="-60" y2="70"/><line x1="70" y1="70" x2="-50" y2="20"/><line x1="70" y1="70" x2="-22" y2="-22"/><line x1="70" y1="70" x2="20" y2="-50"/><line x1="70" y1="70" x2="70" y2="-60"/><line x1="70" y1="70" x2="120" y2="-50"/><line x1="70" y1="70" x2="162" y2="-22"/><line x1="70" y1="70" x2="190" y2="20"/></g><rect x="62" y="10" width="16" height="230" fill="#5A3A22"/><rect x="26" y="56" width="88" height="16" fill="#5A3A22"/><rect x="62" y="10" width="16" height="230" fill="none" stroke="#E2B861" stroke-width="2"/><rect x="26" y="56" width="88" height="16" fill="none" stroke="#E2B861" stroke-width="2"/></svg></button></div>
+<div class="ly" data-id="wManger" data-on="0" style="position: absolute; left: 150px; top: 640px; transform: translateZ(80px)"><svg viewBox="0 0 320 220" width="220" height="151" aria-hidden="true" style="display: block">
+<defs><radialGradient id="bg3"><stop offset="0%" stop-color="#FFE7A8" stop-opacity="0.8"/><stop offset="100%" stop-color="#FFE7A8" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="160" cy="80" rx="150" ry="80" fill="url(#bg3)"/>
+<path d="M60 180 L30 218 M90 180 L56 218 M260 180 L290 218 M230 180 L264 218" stroke="#5A3A22" stroke-width="9" stroke-linecap="round"/>
+<path d="M30 96 L290 96 L262 182 L58 182 Z" fill="#8B5A2B"/>
+<g stroke="#6B4423" stroke-width="3"><line x1="40" y1="124" x2="280" y2="124"/><line x1="49" y1="152" x2="271" y2="152"/></g>
+<path d="M26 98 L40 80 L52 96 L66 76 L80 96 L94 78 L108 96 L122 74 L136 96 L150 80 L164 96 L178 74 L192 96 L206 78 L220 96 L234 76 L248 96 L262 80 L276 96 L294 82 L292 102 L28 102 Z" fill="#E8C25A"/>
+<ellipse cx="174" cy="80" rx="66" ry="24" fill="#F7F0E4"/>
+<path d="M130 72 C160 88 196 88 228 74 M140 90 C170 98 200 96 226 86" stroke="#D9CDB8" stroke-width="2.5" fill="none"/>
+<circle cx="110" cy="72" r="30" fill="none" stroke="#E2B861" stroke-width="3.5"/>
+<path d="M88 76 C88 56 130 52 136 72 L136 90 L96 92 Z" fill="#F7F0E4"/>
+<circle cx="110" cy="74" r="17" fill="#EBC29C"/>
+<path d="M101 75 q3 3 6 0 M113 75 q3 3 6 0" stroke="#4A2A18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg></div>
+<div class="ly" data-id="wW0" data-on="0" style="position: absolute; left: 200px; top: 200px; transform: translateZ(100px); pointer-events: none"><div style="animation: bob 6s ease-in-out 0.0s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 54px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The Way</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 54px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">道路</p></div></div></div>
+<div class="ly" data-id="wW1" data-on="0" style="position: absolute; left: 230px; top: 330px; transform: translateZ(60px); pointer-events: none"><div style="animation: bob 6s ease-in-out 0.8s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 54px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The Truth</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 54px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">真理</p></div></div></div>
+<div class="ly" data-id="wW2" data-on="0" style="position: absolute; left: 720px; top: 430px; transform: translateZ(130px); pointer-events: none"><div style="animation: bob 6s ease-in-out 1.6s infinite"><div style="text-align: left; max-width: 360px"><p style="margin: 0; font-family: 'DM Serif Display', serif; font-size: 54px; line-height: 1.05; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)" class="en-only">The Life</p><p class="zh-only" style="margin: 0; font-family: 'Noto Serif SC', serif; font-size: 54px; font-weight: 700; line-height: 1.15; color: #F6E7C3; text-shadow: 0 0 18px rgba(246,215,138,0.65)">生命</p></div></div></div>
+</div>
+<div class="scn" data-scene="nat" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.1s ease; transform: translateZ(0px)">
+<div class="ly" data-id="nStar" data-on="1" style="position: absolute; left: 430px; top: 0px; transform: translateZ(-260px)"><button type="button" class="fig" aria-label="The star: the promise" data-jump="0"><div style="animation: glow 5s ease-in-out infinite"><svg viewBox="0 0 300 300" width="220" height="220" aria-hidden="true" style="display: block">
+<circle cx="150" cy="150" r="120" fill="url(#sg)"/>
+<defs><radialGradient id="sg"><stop offset="0%" stop-color="#F6D78A" stop-opacity="0.55"/><stop offset="100%" stop-color="#F6D78A" stop-opacity="0"/></radialGradient></defs>
+<path d="M150 20 L162 132 L280 150 L162 168 L150 290 L138 168 L20 150 L138 132 Z" fill="#F6D78A"/>
+<path d="M150 80 L158 142 L220 150 L158 158 L150 220 L142 158 L80 150 L142 142 Z" fill="#FFF3D1" transform="rotate(45 150 150)"/>
+<circle cx="150" cy="150" r="12" fill="#FFF8E6"/>
+</svg></div></button></div>
+<div class="ly" data-id="nStable" data-on="1" style="position: absolute; left: 160px; top: 260px; transform: translateZ(-80px)"><svg viewBox="0 0 900 640" width="760" height="540" aria-hidden="true" style="display: block">
+<defs><radialGradient id="warm" cx="50%" cy="85%" r="60%"><stop offset="0%" stop-color="#F2C66D" stop-opacity="0.55"/><stop offset="100%" stop-color="#F2C66D" stop-opacity="0"/></radialGradient></defs>
+<rect x="150" y="210" width="600" height="420" fill="#24170F"/>
+<g stroke="#3A2618" stroke-width="3"><line x1="195" y1="215" x2="195" y2="630"/><line x1="240" y1="215" x2="240" y2="630"/><line x1="285" y1="215" x2="285" y2="630"/><line x1="330" y1="215" x2="330" y2="630"/><line x1="375" y1="215" x2="375" y2="630"/><line x1="420" y1="215" x2="420" y2="630"/><line x1="465" y1="215" x2="465" y2="630"/><line x1="510" y1="215" x2="510" y2="630"/><line x1="555" y1="215" x2="555" y2="630"/><line x1="600" y1="215" x2="600" y2="630"/><line x1="645" y1="215" x2="645" y2="630"/><line x1="690" y1="215" x2="690" y2="630"/><line x1="735" y1="215" x2="735" y2="630"/></g>
+<rect x="150" y="210" width="600" height="420" fill="url(#warm)"/>
+<rect x="130" y="190" width="30" height="450" fill="#6B4423"/>
+<rect x="740" y="190" width="30" height="450" fill="#6B4423"/>
+<rect x="130" y="196" width="640" height="22" fill="#5A3A22"/>
+<path d="M70 230 L450 50 L830 230 L800 246 L450 84 L100 246 Z" fill="#5A3A22"/>
+<path d="M56 226 L450 34 L844 226 L832 208 L450 18 L68 208 Z" fill="#C99A45"/>
+<g stroke="#A97B32" stroke-width="2"><line x1="412" y1="52" x2="406" y2="66"/><line x1="488" y1="52" x2="494" y2="66"/><line x1="374" y1="70" x2="368" y2="84"/><line x1="526" y1="70" x2="532" y2="84"/><line x1="336" y1="89" x2="330" y2="103"/><line x1="564" y1="89" x2="570" y2="103"/><line x1="298" y1="107" x2="292" y2="121"/><line x1="602" y1="107" x2="608" y2="121"/><line x1="260" y1="125" x2="254" y2="139"/><line x1="640" y1="125" x2="646" y2="139"/><line x1="222" y1="143" x2="216" y2="157"/><line x1="678" y1="143" x2="684" y2="157"/><line x1="184" y1="161" x2="178" y2="175"/><line x1="716" y1="161" x2="722" y2="175"/><line x1="146" y1="180" x2="140" y2="194"/><line x1="754" y1="180" x2="760" y2="194"/><line x1="108" y1="198" x2="102" y2="212"/><line x1="792" y1="198" x2="798" y2="212"/></g>
+<line x1="450" y1="84" x2="450" y2="140" stroke="#E2B861" stroke-width="2"/>
+<path d="M436 140 h28 l-4 34 h-20 z" fill="#E2B861"/><rect x="440" y="146" width="20" height="22" fill="#FFE7A8"/>
+<path d="M120 640 C220 600 360 596 450 598 C560 596 690 602 790 640 Z" fill="#C99A45" opacity="0.55"/>
+</svg></div>
+<div class="ly" data-id="nFloor" data-on="1" style="position: absolute; left: 90px; top: 760px; transform: translateZ(10px)"><svg viewBox="0 0 900 120" width="900" height="120" aria-hidden="true" style="display: block"><ellipse cx="450" cy="60" rx="440" ry="54" fill="#C99A45" opacity="0.4"/><ellipse cx="450" cy="60" rx="300" ry="34" fill="#E8C25A" opacity="0.35"/></svg></div>
+<div class="ly" data-id="nJoseph" data-on="1" style="position: absolute; left: 320px; top: 410px; transform: translateZ(40px)"><button type="button" class="fig" aria-label="Joseph" data-jump="3"><svg viewBox="0 0 220 400" width="220" height="400" aria-hidden="true" style="display: block">
+<circle cx="120" cy="70" r="52" fill="none" stroke="#E2B861" stroke-width="4" opacity="0.85"/>
+<rect x="34" y="62" width="9" height="338" fill="#8B6A3E" rx="3"/>
+<path d="M38 66 C38 30 74 30 74 56 C74 70 62 72 60 62" stroke="#8B6A3E" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M120 100 C88 100 76 132 74 172 L60 400 L182 400 L166 172 C164 132 152 100 120 100 Z" fill="#7A4E2D"/>
+<path d="M78 132 C70 210 64 310 60 400 L96 400 C94 300 100 196 116 122 Z" fill="#4E321D"/>
+<path d="M164 132 C172 210 178 310 182 400 L150 400 C150 300 146 200 132 124 Z" fill="#4E321D"/>
+<rect x="74" y="226" width="96" height="10" fill="#C99A45"/>
+<path d="M86 150 C70 170 56 186 48 196 L58 206 C70 194 84 180 98 166 Z" fill="#7A4E2D"/>
+<ellipse cx="50" cy="198" rx="11" ry="10" fill="#D6A87C"/>
+<path d="M120 28 C88 28 78 58 80 96 L88 126 L152 126 L160 96 C162 58 152 28 120 28 Z" fill="#D9C3A5"/>
+<ellipse cx="120" cy="80" rx="23" ry="28" fill="#D6A87C"/>
+<path d="M97 84 C98 122 142 122 143 84 C134 102 106 102 97 84 Z" fill="#5B3A24"/>
+<path d="M106 78 q5 4 10 0 M124 78 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<rect x="88" y="44" width="64" height="8" fill="#B7A07E"/>
+</svg></button></div>
+<div class="ly" data-id="nMary" data-on="1" style="position: absolute; left: 570px; top: 495px; transform: translateZ(60px)"><button type="button" class="fig" aria-label="Mary" data-jump="1"><svg viewBox="0 0 220 320" width="220" height="320" aria-hidden="true" style="display: block">
+<circle cx="110" cy="72" r="58" fill="none" stroke="#E2B861" stroke-width="4" opacity="0.85"/>
+<path d="M110 18 C66 18 50 58 50 96 C50 150 34 214 22 316 L198 316 C186 214 170 150 170 96 C170 58 154 18 110 18 Z" fill="#2F5DA8"/>
+<path d="M74 160 C88 146 132 146 146 160 L156 316 L64 316 Z" fill="#B33A3A"/>
+<path d="M50 120 C44 170 46 250 40 316 L84 316 C80 250 86 186 96 150 Z" fill="#26508F"/>
+<path d="M170 120 C176 170 174 250 180 316 L136 316 C140 250 134 186 124 150 Z" fill="#26508F"/>
+<ellipse cx="110" cy="84" rx="36" ry="44" fill="#F4EBDD"/>
+<ellipse cx="110" cy="90" rx="25" ry="31" fill="#E3B98F"/>
+<path d="M96 90 q5 4 10 0 M114 90 q5 4 10 0" stroke="#4A2A18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M103 106 q7 4 14 0" stroke="#A0644A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M96 200 L110 168 L124 200 Z" fill="#E3B98F"/>
+<path d="M86 210 C92 190 104 184 110 186 C116 184 128 190 134 210 Z" fill="#2F5DA8"/>
+</svg></button></div>
+<div class="ly" data-id="nBaby" data-on="1" style="position: absolute; left: 380px; top: 610px; transform: translateZ(100px)"><button type="button" class="fig" aria-label="Baby Jesus" data-jump="6"><svg viewBox="0 0 320 220" width="320" height="220" aria-hidden="true" style="display: block">
+<defs><radialGradient id="bg2"><stop offset="0%" stop-color="#FFE7A8" stop-opacity="0.8"/><stop offset="100%" stop-color="#FFE7A8" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="160" cy="80" rx="150" ry="80" fill="url(#bg2)"/>
+<path d="M60 180 L30 218 M90 180 L56 218 M260 180 L290 218 M230 180 L264 218" stroke="#5A3A22" stroke-width="9" stroke-linecap="round"/>
+<path d="M30 96 L290 96 L262 182 L58 182 Z" fill="#8B5A2B"/>
+<g stroke="#6B4423" stroke-width="3"><line x1="40" y1="124" x2="280" y2="124"/><line x1="49" y1="152" x2="271" y2="152"/></g>
+<path d="M26 98 L40 80 L52 96 L66 76 L80 96 L94 78 L108 96 L122 74 L136 96 L150 80 L164 96 L178 74 L192 96 L206 78 L220 96 L234 76 L248 96 L262 80 L276 96 L294 82 L292 102 L28 102 Z" fill="#E8C25A"/>
+<ellipse cx="174" cy="80" rx="66" ry="24" fill="#F7F0E4"/>
+<path d="M130 72 C160 88 196 88 228 74 M140 90 C170 98 200 96 226 86" stroke="#D9CDB8" stroke-width="2.5" fill="none"/>
+<circle cx="110" cy="72" r="30" fill="none" stroke="#E2B861" stroke-width="3.5"/>
+<path d="M88 76 C88 56 130 52 136 72 L136 90 L96 92 Z" fill="#F7F0E4"/>
+<circle cx="110" cy="74" r="17" fill="#EBC29C"/>
+<path d="M101 75 q3 3 6 0 M113 75 q3 3 6 0" stroke="#4A2A18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg></button></div>
+<div class="ly" data-id="nSheepL" data-on="1" style="position: absolute; left: 160px; top: 690px; transform: translateZ(170px)"><button type="button" class="fig" aria-label="The shepherds’ sheep" data-jump="7"><svg viewBox="0 0 180 130" width="180" height="130" aria-hidden="true" style="display: block"><g>
+<rect x="44" y="92" width="10" height="34" rx="4" fill="#2A211B"/><rect x="112" y="92" width="10" height="34" rx="4" fill="#2A211B"/>
+<g fill="#EFE6D6"><circle cx="60" cy="66" r="30"/><circle cx="92" cy="56" r="32"/><circle cx="122" cy="70" r="28"/><circle cx="84" cy="88" r="28"/><circle cx="114" cy="92" r="22"/></g>
+<ellipse cx="34" cy="62" rx="20" ry="24" fill="#2A211B"/><ellipse cx="22" cy="52" rx="10" ry="5" fill="#2A211B" transform="rotate(-25 22 52)"/>
+<circle cx="28" cy="60" r="2.6" fill="#F4EBDD"/>
+</g></svg></button></div>
+<div class="ly" data-id="nSheepR" data-on="1" style="position: absolute; left: 750px; top: 700px; transform: translateZ(150px)"><button type="button" class="fig" aria-label="The shepherds’ sheep" data-jump="7"><svg viewBox="0 0 180 130" width="180" height="130" aria-hidden="true" style="display: block"><g transform="scale(-1 1) translate(-180 0)">
+<rect x="44" y="92" width="10" height="34" rx="4" fill="#2A211B"/><rect x="112" y="92" width="10" height="34" rx="4" fill="#2A211B"/>
+<g fill="#EFE6D6"><circle cx="60" cy="66" r="30"/><circle cx="92" cy="56" r="32"/><circle cx="122" cy="70" r="28"/><circle cx="84" cy="88" r="28"/><circle cx="114" cy="92" r="22"/></g>
+<ellipse cx="34" cy="62" rx="20" ry="24" fill="#2A211B"/><ellipse cx="22" cy="52" rx="10" ry="5" fill="#2A211B" transform="rotate(-25 22 52)"/>
+<circle cx="28" cy="60" r="2.6" fill="#F4EBDD"/>
+</g></svg></button></div>
+</div>
+</div></div>
+<div id="top">
+<button type="button" id="mus" aria-pressed="false"><span id="musDot"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg></span><span id="musText">Play carol</span><span id="eq" aria-hidden="true"><span class="eq"></span><span class="eq" style="animation-delay:.25s"></span><span class="eq" style="animation-delay:.5s"></span></span></button>
+<div id="langs" role="group" aria-label="Language 语言"><button type="button" class="seg" id="btnEn" aria-pressed="true">EN</button><button type="button" class="seg" id="btnZh" lang="zh" aria-pressed="false">中</button></div>
+</div>
+<div id="panel">
+<div id="intro" class="c" style="padding-top:6px">
+<h1 id="introTitle">Merry Christmas</h1>
+<span class="rule" style="margin-top:16px"></span>
+<p class="verse" id="introVerse" style="margin-top:16px;font-size:19px;line-height:1.55">“Behold, I bring you good tidings of great joy, which shall be to all people.”</p>
+<p class="ref" id="introRef" style="margin-top:8px;font-size:12px">Luke 2:10</p>
+</div>
+<div id="story" class="c" aria-live="polite">
+<p class="kick" id="kicker"></p>
+<h2 id="title"></h2>
+<p id="body"></p>
+<span class="rule" style="margin-top:14px"></span>
+<p class="verse" id="verse" style="margin-top:14px;font-size:16px;line-height:1.6"></p>
+<p class="ref" id="ref" style="margin-top:8px"></p>
+</div>
+</div>
+<div id="introBar"><button type="button" id="begin">Explore the story of Christmas ›</button></div>
+<div id="navBar"><button type="button" class="nav" id="back">‹ Back</button><div id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><button type="button" class="nav" id="next">Next ›</button></div>
+<div id="frame"></div>
+</div>
+<noscript><p>Please turn on JavaScript to open this Christmas card. 请开启 JavaScript 以打开这张圣诞卡。</p></noscript>
+<script>
+(function(){
+var STORY = {"beats": [{"scene": "pro", "ch": 0, "title": "The Promise", "zh": "应许", "body": "Long before Bethlehem, God promised a Saviour. Through the prophet Isaiah, He spoke of a child who would come to rescue His people from sin.", "verse": "For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", "cuv": "因有一婴孩为我们而生；有一子赐给我们。政权必担在他的肩头上；他名称为奇妙策士、全能的神、永在的父、和平的君。", "ref": "Isaiah 以赛亚书 9:6", "cam": [-3, -5, 40, 0, 40], "focus": ["pIsaiah"], "kicker": "Chapter 1 of 6", "kickerZh": "第一章 · 共六章", "bodyZh": "早在伯利恒之前，神就应许要差来一位救主。祂藉着先知以赛亚预言，将有一个婴孩降生，要拯救祂的百姓脱离罪恶。", "refEn": "Isaiah 9:6", "refZh": "以赛亚书 9:6"}, {"scene": "ann", "ch": 1, "title": "The Angel Visits Mary", "zh": "天使向马利亚报信", "body": "God sent the angel Gabriel to Nazareth, to a young woman named Mary. He told her not to be afraid: she would bear a son and call Him Jesus.", "verse": "And, behold, thou shalt conceive in thy womb, and bring forth a son, and shalt call his name JESUS.", "cuv": "你要怀孕生子，可以给他起名叫耶稣。", "ref": "Luke 路加福音 1:31", "cam": [0, 6, 80, 0, 60], "focus": ["aAngel"], "kicker": "Chapter 2 of 6 · Part 1 of 2", "kickerZh": "第二章 · 共六章 · 1/2", "bodyZh": "神差遣天使加百列到拿撒勒，去见一位名叫马利亚的童女。天使告诉她不要害怕：她将怀孕生子，要给祂起名叫耶稣。", "refEn": "Luke 1:31", "refZh": "路加福音 1:31"}, {"scene": "ann", "ch": 1, "title": "Mary’s Faith", "zh": "马利亚的信心", "body": "Mary could not see how this would happen, yet she trusted God completely. She gave herself to His will with humble faith.", "verse": "And Mary said, Behold the handmaid of the Lord; be it unto me according to thy word.", "cuv": "马利亚说：我是主的使女，情愿照你的话成就在我身上。", "ref": "Luke 路加福音 1:38", "cam": [0, -6, -80, 0, 80], "focus": ["aMary"], "kicker": "Chapter 2 of 6 · Part 2 of 2", "kickerZh": "第二章 · 共六章 · 2/2", "bodyZh": "马利亚虽然不明白这事怎能成就，却完全信靠神。她以谦卑的信心，把自己交托在神的旨意中。", "refEn": "Luke 1:38", "refZh": "路加福音 1:38"}, {"scene": "jos", "ch": 2, "title": "Joseph Is Troubled", "zh": "约瑟心中为难", "body": "Mary was engaged to Joseph, a carpenter. When he learned she was with child, he was deeply troubled and planned to quietly call off the marriage.", "verse": "Then Joseph her husband, being a just man, and not willing to make her a publick example, was minded to put her away privily.", "cuv": "她丈夫约瑟是个义人，不愿意明明地羞辱她，想要暗暗地把她休了。", "ref": "Matthew 马太福音 1:19", "cam": [2, 0, 0, 0, 60], "focus": ["jTroubled"], "kicker": "Chapter 3 of 6 · Part 1 of 3", "kickerZh": "第三章 · 共六章 · 1/3", "bodyZh": "马利亚已经许配给木匠约瑟。约瑟得知她怀了孕，心里十分为难，就想暗暗地解除婚约。", "refEn": "Matthew 1:19", "refZh": "马太福音 1:19"}, {"scene": "jos", "ch": 2, "title": "An Angel in a Dream", "zh": "梦中的天使", "body": "As Joseph thought about these things, an angel of the Lord came to him in a dream and told him not to be afraid.", "verse": "Behold, the angel of the Lord appeared unto him in a dream, saying, Joseph, thou son of David, fear not to take unto thee Mary thy wife: for that which is conceived in her is of the Holy Ghost.", "cuv": "有主的使者向他梦中显现，说：大卫的子孙约瑟，不要怕！只管娶过你的妻子马利亚来，因她所怀的孕是从圣灵来的。", "ref": "Matthew 马太福音 1:20", "cam": [-2, 5, -40, 0, 60], "focus": ["jAngel"], "kicker": "Chapter 3 of 6 · Part 2 of 3", "kickerZh": "第三章 · 共六章 · 2/3", "bodyZh": "约瑟正思念这事的时候，主的使者在梦中向他显现，叫他不要害怕。", "refEn": "Matthew 1:20", "refZh": "马太福音 1:20"}, {"scene": "jos", "ch": 2, "title": "Joseph’s Trust", "zh": "约瑟的信靠", "body": "Joseph woke up and did as the angel commanded. He took Mary as his wife, trusting God’s plan for the child who would save His people.", "verse": "She shall bring forth a son, and thou shalt call his name JESUS: for he shall save his people from their sins.", "cuv": "她将要生一个儿子，你要给他起名叫耶稣，因他要将自己的百姓从罪恶里救出来。", "ref": "Matthew 马太福音 1:21", "cam": [0, 0, 0, 0, 40], "focus": ["jStand", "jMary"], "kicker": "Chapter 3 of 6 · Part 3 of 3", "kickerZh": "第三章 · 共六章 · 3/3", "bodyZh": "约瑟醒来，就遵着天使的吩咐，娶了马利亚为妻。他信靠神的计划：这孩子要将自己的百姓从罪恶里救出来。", "refEn": "Matthew 1:21", "refZh": "马太福音 1:21"}, {"scene": "nat", "ch": 3, "title": "The Word Became Flesh", "zh": "道成了肉身", "body": "In a humble manger, God Himself came near. Jesus is the eternal Son, fully God and fully man, born to live among us.", "verse": "And the Word was made flesh, and dwelt among us, (and we beheld his glory, the glory as of the only begotten of the Father,) full of grace and truth.", "cuv": "道成了肉身，住在我们中间，充充满满地有恩典，有真理。我们也见过他的荣光，正是父独生子的荣光。", "ref": "John 约翰福音 1:14", "cam": [6, 0, 0, -170, 220], "focus": ["nBaby"], "kicker": "Chapter 4 of 6", "kickerZh": "第四章 · 共六章", "bodyZh": "在卑微的马槽里，神亲自来到我们中间。耶稣是永恒的圣子，完全是神，也完全是人，降生住在我们当中。", "refEn": "John 1:14", "refZh": "约翰福音 1:14"}, {"scene": "shp", "ch": 4, "title": "Good News for All", "zh": "万民的好消息", "body": "That night, shepherds were watching their flocks in the fields. An angel of the Lord appeared, and the glory of the Lord shone around them.", "verse": "And the angel said unto them, Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people.", "cuv": "那天使对他们说：不要惧怕！我报给你们大喜的信息，是关乎万民的。", "ref": "Luke 路加福音 2:10", "cam": [-4, 0, 0, 0, 40], "focus": ["hAngel"], "kicker": "Chapter 5 of 6 · Part 1 of 2", "kickerZh": "第五章 · 共六章 · 1/2", "bodyZh": "那一夜，牧羊人在野地里看守羊群。主的使者站在他们旁边，主的荣光四面照着他们。", "refEn": "Luke 2:10", "refZh": "路加福音 2:10"}, {"scene": "shp", "ch": 4, "title": "Glory to God", "zh": "荣耀归与神", "body": "Suddenly a great multitude of angels joined in, praising God. The news was for everyone: a Saviour is born, who is Christ the Lord.", "verse": "Glory to God in the highest, and on earth peace, good will toward men.", "cuv": "在至高之处荣耀归与神！在地上平安归与他所喜悦的人！", "ref": "Luke 路加福音 2:14", "cam": [-7, 0, 0, 0, 0], "focus": [], "kicker": "Chapter 5 of 6 · Part 2 of 2", "kickerZh": "第五章 · 共六章 · 2/2", "bodyZh": "忽然，有一大队天兵同声赞美神。这好消息是给万民的：救主已经降生，就是主基督。", "refEn": "Luke 2:14", "refZh": "路加福音 2:14"}, {"scene": "way", "ch": 5, "title": "The Way to the Father", "zh": "藉着子到父那里", "body": "Jesus is the promised Messiah, who came into the world to save sinners. Through the Son we are forgiven and brought home to the Father. This is the gift of Christmas.", "verse": "I am the way, the truth, and the life: no man cometh unto the Father, but by me.", "cuv": "我就是道路、真理、生命；若不藉着我，没有人能到父那里去。", "ref": "John 约翰福音 14:6", "cam": [-4, 0, 0, 0, 40], "focus": ["wCross"], "kicker": "Chapter 6 of 6", "kickerZh": "第六章 · 共六章", "bodyZh": "耶稣是神所应许的弥赛亚，祂降世为要拯救罪人。藉着圣子，我们蒙赦免，得以回到天父的家。这就是圣诞的礼物。", "refEn": "John 14:6", "refZh": "约翰福音 14:6"}], "chapters": ["The Promise", "Mary", "Joseph", "The Word Became Flesh", "The Shepherds", "The Way to the Father"], "layers": {"nStar": {"s": "nat", "b": null}, "nStable": {"s": "nat", "b": null}, "nFloor": {"s": "nat", "b": null}, "nJoseph": {"s": "nat", "b": null}, "nMary": {"s": "nat", "b": null}, "nBaby": {"s": "nat", "b": null}, "nSheepL": {"s": "nat", "b": null}, "nSheepR": {"s": "nat", "b": null}, "pStar": {"s": "pro", "b": null}, "pHill": {"s": "pro", "b": null}, "pIsaiah": {"s": "pro", "b": null}, "pW0": {"s": "pro", "b": null}, "pW1": {"s": "pro", "b": null}, "pW2": {"s": "pro", "b": null}, "pW3": {"s": "pro", "b": null}, "pW4": {"s": "pro", "b": null}, "aWall": {"s": "ann", "b": null}, "aFloor": {"s": "ann", "b": null}, "aBeam": {"s": "ann", "b": [1, 2]}, "aLilies": {"s": "ann", "b": null}, "aAngel": {"s": "ann", "b": null}, "aMary": {"s": "ann", "b": null}, "aBubA": {"s": "ann", "b": [1]}, "aBubM": {"s": "ann", "b": [2]}, "jWall": {"s": "jos", "b": null}, "jFloor": {"s": "jos", "b": null}, "jBench": {"s": "jos", "b": null}, "jTroubled": {"s": "jos", "b": [3]}, "jBubT": {"s": "jos", "b": [3]}, "jDream": {"s": "jos", "b": [4]}, "jAngel": {"s": "jos", "b": [4]}, "jAsleep": {"s": "jos", "b": [4]}, "jBubA": {"s": "jos", "b": [4]}, "jStand": {"s": "jos", "b": [5]}, "jMary": {"s": "jos", "b": [5]}, "hHills": {"s": "shp", "b": null}, "hHost0": {"s": "shp", "b": [8]}, "hHost1": {"s": "shp", "b": [8]}, "hHost2": {"s": "shp", "b": [8]}, "hHost3": {"s": "shp", "b": [8]}, "hAngel": {"s": "shp", "b": [7, 8]}, "hShep1": {"s": "shp", "b": null}, "hShep2": {"s": "shp", "b": null}, "hFire": {"s": "shp", "b": null}, "hSheep1": {"s": "shp", "b": null}, "hSheep2": {"s": "shp", "b": null}, "hSheep3": {"s": "shp", "b": null}, "hBub7": {"s": "shp", "b": [7]}, "hBub8": {"s": "shp", "b": [8]}, "wSun": {"s": "way", "b": null}, "wHill": {"s": "way", "b": null}, "wCross": {"s": "way", "b": null}, "wManger": {"s": "way", "b": null}, "wW0": {"s": "way", "b": null}, "wW1": {"s": "way", "b": null}, "wW2": {"s": "way", "b": null}}, "focus": ["aAngel", "aMary", "hAngel", "hShep1", "hShep2", "jAngel", "jMary", "jStand", "jTroubled", "nBaby", "nJoseph", "nMary", "nStar", "pIsaiah", "wCross"]};
+var BEATS = STORY.beats, CAROL = [[[67,1.0],[67,2.0],[62,1.0],[67,1.0],[69,2.0],[62,2.0],[71,1.0],[69,1.0],[71,1.0],[72,1.0],[71,2.0],[69,1.0],[67,1.0],[67,2.0],[66,1.0],[64,1.0],[66,1.0],[67,1.0],[69,1.0],[71,1.0],[66,2.0],[64,1.5],[62,0.5],[62,4.0],[74,2.0],[72,1.0],[71,1.0],[72,2.0],[71,2.0],[69,1.0],[71,1.0],[67,1.0],[69,1.0],[66,1.5],[64,0.5],[62,1.0],[71,1.0],[71,1.0],[69,1.0],[71,1.0],[72,1.0],[71,2.0],[69,1.0],[71,1.0],[71,1.0],[69,1.0],[71,1.0],[72,1.0],[71,2.0],[69,1.0],[71,1.0],[72,1.0],[71,1.0],[69,1.0],[67,1.0],[66,2.0],[67,1.0],[72,1.0],[71,2.0],[69,1.5],[67,0.5],[67,3.0],[0,1.0]],[[62,1.0],[62,2.0],[62,1.0],[62,1.0],[62,2.0],[62,2.0],[62,1.0],[62,1.0],[62,1.0],[64,1.0],[62,2.0],[62,1.0],[59,1.0],[59,1.0],[61,1.0],[62,1.0],[61,1.0],[62,2.0],[62,1.0],[62,1.0],[62,2.0],[61,1.5],[62,0.5],[62,4.0],[62,2.0],[64,0.5],[66,0.5],[67,1.0],[67,1.0],[66,1.0],[67,2.0],[62,1.0],[62,1.0],[64,1.0],[64,1.0],[62,2.0],[62,1.0],[71,1.0],[71,1.0],[69,1.0],[71,1.0],[72,1.0],[71,2.0],[69,1.0],[62,1.0],[62,1.0],[62,1.0],[62,1.0],[62,1.0],[62,2.0],[62,1.0],[67,1.0],[64,0.5],[66,0.5],[67,1.0],[62,1.0],[62,0.5],[61,0.5],[62,2.0],[62,1.0],[64,1.0],[62,2.0],[62,1.5],[59,0.5],[59,3.0],[0,1.0]],[[59,1.0],[59,2.0],[59,1.0],[59,1.0],[57,2.0],[57,2.0],[55,1.0],[57,1.0],[55,1.0],[55,1.0],[55,2.0],[54,1.0],[55,1.0],[55,2.0],[57,1.0],[57,1.0],[57,1.0],[55,1.0],[54,1.0],[52,1.0],[57,2.0],[55,1.5],[54,0.5],[54,4.0],[59,2.0],[60,1.0],[62,1.0],[60,2.0],[62,2.0],[57,1.0],[55,1.0],[59,1.0],[60,1.0],[57,1.5],[55,0.5],[54,1.0],[0,1.0],[0,4.0],[0,3.0],[55,1.0],[55,1.0],[54,1.0],[55,1.0],[57,1.0],[55,2.0],[54,1.0],[62,1.0],[60,1.0],[62,1.0],[57,1.0],[57,1.0],[57,2.0],[55,1.0],[55,1.0],[55,2.0],[54,1.5],[55,0.5],[55,3.0],[0,1.0]],[[55,1.0],[55,2.0],[59,1.0],[55,1.0],[54,2.0],[54,2.0],[55,1.0],[54,1.0],[55,1.0],[48,1.0],[50,2.0],[50,1.0],[52,1.0],[52,2.0],[50,1.0],[45,1.0],[50,1.0],[47,1.0],[42,1.0],[43,1.0],[45,2.0],[45,1.5],[50,0.5],[50,4.0],[59,2.0],[57,1.0],[55,1.0],[57,2.0],[55,2.0],[54,1.0],[55,1.0],[52,1.0],[48,1.0],[50,2.0],[50,1.0],[0,1.0],[0,4.0],[0,3.0],[55,1.0],[55,1.0],[54,1.0],[55,1.0],[57,1.0],[55,2.0],[54,1.0],[55,1.0],[57,1.0],[55,1.0],[54,1.0],[52,1.0],[50,1.0],[48,1.0],[47,1.0],[48,1.0],[50,2.0],[50,1.5],[43,0.5],[43,3.0],[0,1.0]]], BPM = 84;
+var $ = function(id){ return document.getElementById(id); };
+var app = $('app'), stage = $('stage'), scene = $('scene'), panel = $('panel');
+var layerEls = {}; Array.prototype.forEach.call(document.querySelectorAll('.ly[data-id]'), function(el){ layerEls[el.dataset.id] = el; });
+var sceneEls = {}; Array.prototype.forEach.call(document.querySelectorAll('.scn'), function(el){ sceneEls[el.dataset.scene] = el; });
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var params = new URLSearchParams(location.search);
+var st = { beat: -1, lang: params.get('lang') === 'zh' || (!params.get('lang') && /^zh/i.test(navigator.language || '')) ? 'zh' : 'en', playing: false };
+var TXT = {
+  en: { intro: 'Merry Christmas', introVerse: '“Behold, I bring you good tidings of great joy, which shall be to all people.”', introRef: 'Luke 2:10', begin: 'Explore the story of Christmas ›', home: 'Home', back: 'Back', next: 'Next', finish: 'Finish', play: 'Play carol', pause: 'Pause', playLabel: 'Play the carol O Come, All Ye Faithful', pauseLabel: 'Pause the carol', title: 'Merry Christmas · An interactive Christmas story' },
+  zh: { intro: '圣诞快乐', introVerse: '“我报给你们大喜的信息，是关乎万民的。”', introRef: '路加福音 2:10', begin: '开始圣诞故事 ›', home: '首页', back: '上一页', next: '下一页', finish: '完成', play: '播放颂歌', pause: '暂停', playLabel: '播放颂歌《齐来崇拜》', pauseLabel: '暂停颂歌', title: '圣诞快乐 · 互动圣诞故事' }
+};
+function render(){
+  var bt = st.beat, zh = st.lang === 'zh', T = TXT[st.lang];
+  var sceneNow = bt < 0 ? 'nat' : BEATS[bt].scene;
+  Object.keys(STORY.layers).forEach(function(id){
+    var L = STORY.layers[id], el = layerEls[id]; if (!el) return;
+    var on = L.s === sceneNow && (!L.b || L.b.indexOf(bt) >= 0);
+    el.dataset.on = on ? '1' : '0';
+    var b = el.querySelector('button'); if (b) b.tabIndex = on ? 0 : -1;
+  });
+  var lit = bt < 0 ? [] : BEATS[bt].focus;
+  STORY.focus.forEach(function(id){ if (layerEls[id]) layerEls[id].style.filter = lit.indexOf(id) >= 0 ? 'drop-shadow(0 0 26px rgba(246,215,138,0.65))' : 'none'; });
+  Object.keys(sceneEls).forEach(function(k){ sceneEls[k].style.transform = 'translateZ(' + (k === sceneNow ? '0px' : '-260px') + ')'; });
+  app.dataset.lang = st.lang; document.documentElement.lang = zh ? 'zh-Hans' : 'en'; document.title = T.title;
+  $('btnEn').setAttribute('aria-pressed', zh ? 'false' : 'true'); $('btnZh').setAttribute('aria-pressed', zh ? 'true' : 'false');
+  $('introTitle').textContent = T.intro; $('introVerse').textContent = T.introVerse; $('introRef').textContent = T.introRef; $('begin').textContent = T.begin;
+  app.classList.toggle('story', bt >= 0);
+  if (bt >= 0) {
+    var B = BEATS[bt];
+    $('kicker').textContent = zh ? B.kickerZh : B.kicker;
+    $('title').textContent = zh ? B.zh : B.title;
+    $('body').textContent = zh ? B.bodyZh : B.body;
+    $('verse').textContent = '“' + (zh ? B.cuv : B.verse) + '”';
+    $('ref').textContent = zh ? B.refZh : B.refEn;
+    $('back').textContent = '‹ ' + (bt === 0 ? T.home : T.back);
+    $('next').textContent = (bt === BEATS.length - 1 ? T.finish : T.next) + ' ›';
+    Array.prototype.forEach.call($('dots').children, function(d, i){ d.className = i === B.ch ? 'on' : ''; });
+  }
+  $('musText').textContent = st.playing ? T.pause : T.play;
+  $('mus').setAttribute('aria-label', st.playing ? T.pauseLabel : T.playLabel);
+  $('mus').setAttribute('aria-pressed', st.playing ? 'true' : 'false');
+  $('mus').classList.toggle('playing', st.playing);
+  updateFade();
+}
+function go(i){ if (i === st.beat) return; st.beat = i; panel.scrollTop = 0; render(); }
+function updateFade(){
+  var more = panel.scrollHeight - panel.clientHeight - panel.scrollTop > 6;
+  var m = more ? 'linear-gradient(to bottom, #000 0, #000 calc(100% - 64px), transparent 100%)' : 'none';
+  panel.style.webkitMaskImage = m; panel.style.maskImage = m;
+}
+/* layout: fill the phone's width, adapt the scene to the screen height */
+function layout(){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var s = Math.min(vw / 390, vh / 620);
+  if (vw > vh * 0.75) s = Math.min(vw / 390, vh / 844);
+  var H = vh / s, W = 390;
+  var left = (vw - W * s) / 2;
+  app.style.height = H + 'px';
+  app.style.transform = 'translate(' + left + 'px,0) scale(' + s + ')';
+  var stageH = Math.max(270, Math.min(400, (H - 46 - 80) * 0.56));
+  var ws = stageH / 880;
+  stage.style.transform = 'scale(' + ws + ')';
+  stage.style.left = (195 - 545 * ws) + 'px';
+  panel.style.top = (46 + stageH - 6) + 'px';
+  updateFade();
+}
+window.addEventListener('resize', layout);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+/* camera */
+var cam = { rx: 0, ry: 0, x: 0, y: 0, z: 0 }, tx = 0, ty = 0, hover = false, t0 = performance.now();
+function tick(now){
+  var bt = st.beat, c = bt < 0 ? [0,0,0,0,0] : BEATS[bt].cam, amp = bt < 0 ? 1 : 0.45, gx = 0, gy = 0;
+  if (hover) { gx = tx * 12 * amp; gy = -ty * 7 * amp; }
+  else if (!reduce) { var t = (now - t0) / 1000; gx = Math.sin(t * 0.5) * 9 * amp; gy = Math.sin(t * 0.37) * 3.5 * amp; }
+  var k = reduce ? 1 : 0.05;
+  cam.rx += (c[0] + gy - cam.rx) * k; cam.ry += (c[1] + gx - cam.ry) * k;
+  cam.x += (c[2] - cam.x) * k; cam.y += (c[3] - cam.y) * k; cam.z += (c[4] - cam.z) * k;
+  scene.style.transform = 'translate3d(' + cam.x.toFixed(2) + 'px,' + cam.y.toFixed(2) + 'px,' + cam.z.toFixed(2) + 'px) rotateX(' + cam.rx.toFixed(3) + 'deg) rotateY(' + cam.ry.toFixed(3) + 'deg)';
+  requestAnimationFrame(tick);
+}
+app.addEventListener('pointermove', function(e){ if (e.pointerType !== 'mouse') return; var r = app.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2; hover = true; });
+app.addEventListener('pointerleave', function(){ hover = false; });
+/* carol: O Come, All Ye Faithful (Adeste Fideles), four-part harmony, synthesised in the browser */
+var ctx = null, bus = null, nextLoop = 0;
+function scheduleLoop(start){
+  var spb = 60 / BPM, peaks = [0.16, 0.06, 0.055, 0.08], types = ['triangle','sine','sine','sine'];
+  CAROL.forEach(function(voice, vi){
+    var t = start;
+    voice.forEach(function(n){
+      var d = n[1] * spb;
+      if (n[0] > 0) {
+        var f = 440 * Math.pow(2, (n[0] - 69) / 12), g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peaks[vi], t + 0.03);
+        g.gain.linearRampToValueAtTime(peaks[vi] * 0.7, t + Math.max(0.05, d - 0.08));
+        g.gain.linearRampToValueAtTime(0.0001, t + d + 0.06);
+        g.connect(bus);
+        [[types[vi], 1, 1], ['sine', 2, 0.25]].forEach(function(o){
+          var osc = ctx.createOscillator(), og = ctx.createGain();
+          osc.type = o[0]; osc.frequency.value = f * o[1]; og.gain.value = o[2];
+          osc.connect(og); og.connect(g); osc.start(t); osc.stop(t + d + 0.1);
+        });
+      }
+      t += d;
+    });
+  });
+  nextLoop = start + CAROL[0].reduce(function(a, n){ return a + n[1]; }, 0) * spb + spb;
+}
+function toggleMusic(){
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  if (!ctx) {
+    ctx = new AC();
+    var master = ctx.createGain(); master.gain.value = 0.9;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    var delay = ctx.createDelay(); delay.delayTime.value = 0.28;
+    var fb = ctx.createGain(); fb.gain.value = 0.28;
+    var wet = ctx.createGain(); wet.gain.value = 0.22;
+    bus = ctx.createGain();
+    bus.connect(lp); lp.connect(master); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+    master.connect(ctx.destination);
+    if (ctx.state === 'suspended') ctx.resume();
+    scheduleLoop(ctx.currentTime + 0.15);
+    setInterval(function(){ if (ctx.state === 'running' && ctx.currentTime > nextLoop - 3) scheduleLoop(nextLoop); }, 500);
+    st.playing = true; $('mus').classList.add('heard'); render(); return;
+  }
+  if (ctx.state === 'running') { ctx.suspend(); st.playing = false; } else { ctx.resume(); st.playing = true; }
+  render();
+}
+document.addEventListener('visibilitychange', function(){ if (document.hidden && ctx && ctx.state === 'running') { ctx.suspend(); st.playing = false; render(); } });
+/* wiring */
+Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function(b){ b.addEventListener('click', function(){ go(+b.dataset.jump); }); });
+$('begin').addEventListener('click', function(){ go(0); });
+$('back').addEventListener('click', function(){ go(st.beat - 1); });
+$('next').addEventListener('click', function(){ go(st.beat >= BEATS.length - 1 ? -1 : st.beat + 1); });
+$('btnEn').addEventListener('click', function(){ st.lang = 'en'; panel.scrollTop = 0; render(); });
+$('btnZh').addEventListener('click', function(){ st.lang = 'zh'; panel.scrollTop = 0; render(); });
+$('mus').addEventListener('click', toggleMusic);
+panel.addEventListener('scroll', updateFade, { passive: true });
+document.addEventListener('keydown', function(e){
+  if (e.target && e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') { go(st.beat >= BEATS.length - 1 ? -1 : st.beat + 1); }
+  else if (e.key === 'ArrowLeft' && st.beat >= 0) { go(st.beat - 1); }
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateFade);
+layout(); render(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

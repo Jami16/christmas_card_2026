@@ -32,7 +32,7 @@ This card tells that story one scene at a time. It opens on the nativity: Mary, 
 
 ## Version 2: "The Gift" 礼物
 
-**Open it:** https://jami16.github.io/christmas/v2/
+**Open it:** https://jami16.github.io/christmas_card_2026/v2/
 
 ![A Christmas gift for you · 送给你的圣诞礼物](v2/og-image.png)
 

@@ -2,7 +2,7 @@
 
 An interactive Christmas card from our cell group, telling the story of the first Christmas in English and Chinese.
 
-**Open the card:** https://jami16.github.io/christmas/
+**Open the card:** https://jami16.github.io/christmas_card_2026/
 
 ![Merry Christmas · 圣诞快乐](og-image.png)
 

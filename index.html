@@ -587,7 +587,7 @@ app.addEventListener('pointerleave', function(){ hover = false; });
 /* carol: O Come, All Ye Faithful (Adeste Fideles), four-part harmony, synthesised in the browser */
 var ctx = null, bus = null, nextLoop = 0;
 function scheduleLoop(start){
-  var spb = 60 / BPM, peaks = [0.16, 0.06, 0.055, 0.08], types = ['triangle','sine','sine','sine'];
+  var spb = 60 / BPM, peaks = [0.2, 0.075, 0.07, 0.1], types = ['triangle','sine','sine','sine'];
   CAROL.forEach(function(voice, vi){
     var t = start;
     voice.forEach(function(n){
@@ -610,27 +610,48 @@ function scheduleLoop(start){
   });
   nextLoop = start + CAROL[0].reduce(function(a, n){ return a + n[1]; }, 0) * spb + spb;
 }
-function toggleMusic(){
-  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  if (!ctx) {
-    ctx = new AC();
-    var master = ctx.createGain(); master.gain.value = 0.9;
-    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
-    var delay = ctx.createDelay(); delay.delayTime.value = 0.28;
-    var fb = ctx.createGain(); fb.gain.value = 0.28;
-    var wet = ctx.createGain(); wet.gain.value = 0.22;
-    bus = ctx.createGain();
-    bus.connect(lp); lp.connect(master); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
-    master.connect(ctx.destination);
-    if (ctx.state === 'suspended') ctx.resume();
-    scheduleLoop(ctx.currentTime + 0.15);
-    setInterval(function(){ if (ctx.state === 'running' && ctx.currentTime > nextLoop - 3) scheduleLoop(nextLoop); }, 500);
-    st.playing = true; $('mus').classList.add('heard'); render(); return;
-  }
-  if (ctx.state === 'running') { ctx.suspend(); st.playing = false; } else { ctx.resume(); st.playing = true; }
-  render();
+var userPaused = false, started = false;
+function setupAudio(){
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  if (ctx) return true;
+  ctx = new AC();
+  var master = ctx.createGain(); master.gain.value = 1.7;
+  var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800;
+  var delay = ctx.createDelay(); delay.delayTime.value = 0.28;
+  var fb = ctx.createGain(); fb.gain.value = 0.26;
+  var wet = ctx.createGain(); wet.gain.value = 0.2;
+  var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.25;
+  bus = ctx.createGain();
+  bus.connect(lp); lp.connect(master); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+  master.connect(comp); comp.connect(ctx.destination);
+  ctx.onstatechange = function(){ st.playing = ctx.state === 'running' && !userPaused; if (st.playing) $('mus').classList.add('heard'); render(); };
+  return true;
 }
-document.addEventListener('visibilitychange', function(){ if (document.hidden && ctx && ctx.state === 'running') { ctx.suspend(); st.playing = false; render(); } });
+function startMusic(){
+  if (!setupAudio() || userPaused) return;
+  if (!started) {
+    started = true;
+    scheduleLoop(ctx.currentTime + 0.2);
+    setInterval(function(){ if (ctx.state === 'running' && ctx.currentTime > nextLoop - 3) scheduleLoop(nextLoop); }, 500);
+  }
+  if (ctx.state !== 'running') { var p = ctx.resume(); if (p && p.then) p.then(function(){ st.playing = ctx.state === 'running'; render(); }, function(){}); }
+  st.playing = ctx.state === 'running'; render();
+}
+function toggleMusic(){
+  if (!setupAudio()) return;
+  if (st.playing) { userPaused = true; ctx.suspend(); st.playing = false; }
+  else { userPaused = false; startMusic(); st.playing = true; }
+  $('mus').classList.add('heard'); render();
+}
+/* start the carol by itself: right away where the browser allows it, otherwise on the first touch, tap or key press anywhere */
+function unlock(e){
+  if (e && e.target && e.target.closest && e.target.closest('#mus')) return;
+  if (!userPaused) startMusic();
+  if (ctx && ctx.state === 'running') ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.removeEventListener(ev, unlock, true); });
+}
+['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev, unlock, true); });
+startMusic();
+document.addEventListener('visibilitychange', function(){ if (!ctx) return; if (document.hidden) { if (ctx.state === 'running') ctx.suspend(); } else if (!userPaused && started) { ctx.resume(); } });
 /* wiring */
 Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function(b){ b.addEventListener('click', function(){ go(+b.dataset.jump); }); });
 $('begin').addEventListener('click', function(){ go(0); });
